@@ -150,6 +150,19 @@
         #mainStartBtn { white-space: normal !important; font-size: clamp(12px, 3.3vw, 15px) !important; line-height: 1.25; padding: .7rem .5rem !important; }
         #mainStartBtn #mainStartBtnText { white-space: normal !important; }
         #startGoogleAuthBtn { font-size: 12px; }
+        /* ===== 추가: 모바일 첫 화면 늘어남 방지 ===== */
+        #startScreen { overflow-x: hidden; }
+        #startScreen .grid > * { min-width: 0; }
+        #startAuthStatusTitle, #startGoogleAuthBtnText { overflow-wrap: anywhere; }
+        @media (max-width: 639px) {
+            #startScreen > div { padding: 1rem !important; }
+            #startScreen div.space-y-3 > span:first-child { display: block; white-space: normal; text-align: center; line-height: 1.4; border-radius: 14px; }
+            #startAuthStatusDesc, #startStep2Desc, #startStep1Badge, #startStep2Badge { display: none !important; }
+            #startLoginCard, #startStep2Card { padding: .6rem !important; gap: .5rem; }
+            #startAuthStatusTitle, #startStep2Title { font-size: 11.5px; line-height: 1.3; }
+            #startGoogleAuthBtn { padding: .6rem .4rem; font-size: 11.5px; gap: .35rem; }
+            #step1CircleNum, #step2CircleNum { width: 1.5rem !important; height: 1.5rem !important; font-size: 12px !important; }
+        }
         /* ===== 추가: 인쇄 미리보기 / 보고서 스타일 ===== */
         #printArea { color: #0f172a; font-family: 'Noto Sans KR','Inter',sans-serif; }
         .pr-head { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1e293b; padding-bottom:6px; margin-bottom:8px; }
