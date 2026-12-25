@@ -1375,6 +1375,12 @@
             }
         }
 
+        function hasMeaningfulData(stu) {
+            if (!stu) return false;
+            if ((stu.name || '').trim()) return true;
+            return (stu.programs || []).some(p => Object.values(p.sessionsBySto || {}).some(a => Array.isArray(a) && a.length > 0));
+        }
+
         function subscribeUserCloudDoc(uid) {
             if (!fbDb || !uid) return;
             if (unsubscribeCloud) {
@@ -1391,8 +1397,30 @@
                     if (data && data.payload) {
                         try {
                             const parsed = typeof data.payload === 'string' ? JSON.parse(data.payload) : data.payload;
-                            appState = normalizeAppState(parsed);
+                            const prevLocal = appState;
+                            const cloudState = normalizeAppState(parsed);
+                            let needPush = false;
+                            const linkKey = 'aba_cloud_linked_' + uid;
+                            let linked = false;
+                            try { linked = localStorage.getItem(linkKey) === '1'; } catch (e) {}
+                            if (!linked) {
+                                // 이 기기가 처음 클라우드와 연결되는 순간: 기기에만 있던 학생 데이터를 잃지 않도록 보존·합치기
+                                const extra = ((prevLocal && prevLocal.students) || []).filter(st => hasMeaningfulData(st) && !cloudState.students.some(c => c.id === st.id));
+                                if (extra.length) {
+                                    cloudState.students = cloudState.students.concat(extra);
+                                    if (!cloudState.currentStudentId) cloudState.currentStudentId = cloudState.students[0].id;
+                                    needPush = true;
+                                }
+                                try {
+                                    if (prevLocal && (prevLocal.students || []).some(hasMeaningfulData)) {
+                                        localStorage.setItem('aba_dtt_local_backup_v1', JSON.stringify(prevLocal));
+                                    }
+                                    localStorage.setItem(linkKey, '1');
+                                } catch (e) {}
+                            }
+                            appState = cloudState;
                             localStorage.setItem('aba_dtt_tracker_v2', JSON.stringify(appState));
+                            if (needPush) pushStateToCloud(appState);
                             updateStartScreenPreview();
                             const mainApp = document.getElementById('mainAppContainer');
                             if (mainApp && !mainApp.classList.contains('hidden')) {
@@ -1402,7 +1430,9 @@
                             console.warn('클라우드 데이터 파싱 오류:', e);
                         }
                     }
-                } else if (appState) {
+                } else if (appState && (appState.students || []).some(hasMeaningfulData)) {
+                    // 클라우드가 비어 있을 때는 실제 데이터가 있는 기기만 올리기 (빈 샘플 상태로 덮어쓰지 않음)
+                    try { localStorage.setItem('aba_cloud_linked_' + uid, '1'); } catch (e) {}
                     pushStateToCloud(appState);
                 }
             }, (err) => {
