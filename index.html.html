@@ -380,10 +380,6 @@
                                 </p>
                             </div>
                         </div>
-                        <button type="button" onclick="openCloudConfigModal()" title="Google 로그인 연동을 위한 Firebase 설정"
-                            class="text-slate-400 hover:text-aba-600 p-1.5 rounded-lg hover:bg-white/80 transition shrink-0 cursor-pointer">
-                            <i class="fa-solid fa-gear text-xs"></i>
-                        </button>
                     </div>
 
                     <button type="button" id="startGoogleAuthBtn" onclick="handleGoogleAuthClick()"
@@ -530,12 +526,6 @@
                         class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 shadow-2xs transition cursor-pointer">
                         <i class="fa-brands fa-google text-rose-500"></i>
                         <span id="googleAuthBtnText">Google 로그인</span>
-                    </button>
-
-                    <!-- Firebase 클라우드 설정 모달 열기 버튼 -->
-                    <button type="button" onclick="openCloudConfigModal()" title="Google 로그인 연동을 위한 Firebase 설정 입력"
-                        class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-xl hover:bg-slate-200/70 transition cursor-pointer">
-                        <i class="fa-solid fa-gear"></i>
                     </button>
 
                     <!-- QR 코드 공유 모달 버튼 -->
@@ -1305,15 +1295,8 @@
                     console.warn('내장 Firebase 설정 파싱 오류:', e);
                 }
             }
-            // 브라우저 LocalStorage에 저장된 사용자 Firebase 설정 확인
-            try {
-                const storedCfg = localStorage.getItem('aba_custom_firebase_config');
-                if (storedCfg) {
-                    return JSON.parse(storedCfg);
-                }
-            } catch (e) {
-                console.warn('저장된 Firebase 설정 읽기 오류:', e);
-            }
+            // 기기마다 다른 Firebase 설정이 남아 있으면 데이터가 갈라지므로 항상 고정 설정만 사용
+            try { localStorage.removeItem('aba_custom_firebase_config'); } catch (e) {}
             // 기본 내장 Firebase 프로젝트 설정 (선생님 전용 프로젝트 합체 완료)
             return {
                 apiKey: "AIzaSyDv-ewHmCDkHu8xgYcRef_TKgxsbD9OPG8",
@@ -1330,6 +1313,7 @@
         let fbDb = null;
         let currentUser = null;
         let unsubscribeCloud = null;
+        let cloudSynced = false; // 클라우드 데이터를 한 번 받아오기 전에는 로컬 데이터로 덮어쓰지 않음
         let activeFirebaseConfig = resolveFirebaseConfig();
 
         function updateAuthUI(user) {
@@ -1398,7 +1382,10 @@
                 unsubscribeCloud = null;
             }
             const userDocRef = doc(fbDb, 'artifacts', appId, 'users', uid, 'abaData', 'mainState');
+            cloudSynced = false;
             unsubscribeCloud = onSnapshot(userDocRef, (snap) => {
+                if (snap.metadata.hasPendingWrites) return;
+                cloudSynced = true;
                 if (snap.exists()) {
                     const data = snap.data();
                     if (data && data.payload) {
@@ -1420,6 +1407,7 @@
                 }
             }, (err) => {
                 console.warn('Firestore 실시간 구독 오류:', err);
+                showToast('클라우드 동기화 오류가 발생했습니다. (' + ((err && err.code) || '알 수 없음') + ')', 'error');
             });
         }
 
@@ -1427,7 +1415,7 @@
             try {
                 localStorage.setItem('aba_dtt_tracker_v2', JSON.stringify(stateObj));
             } catch (e) {}
-            if (fbDb && currentUser && !currentUser.isAnonymous) {
+            if (fbDb && currentUser && !currentUser.isAnonymous && cloudSynced) {
                 try {
                     const userDocRef = doc(fbDb, 'artifacts', appId, 'users', currentUser.uid, 'abaData', 'mainState');
                     await setDoc(userDocRef, {
@@ -1468,6 +1456,7 @@
                     if (user && !user.isAnonymous) {
                         subscribeUserCloudDoc(user.uid);
                     } else if (unsubscribeCloud) {
+                        cloudSynced = false;
                         unsubscribeCloud();
                         unsubscribeCloud = null;
                     }
