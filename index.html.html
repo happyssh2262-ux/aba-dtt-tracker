@@ -427,6 +427,11 @@
                 </div>
             </div>
 
+            <button type="button" id="startReturnBtn" onclick="goPreviousWork()"
+                class="hidden w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs sm:text-sm transition cursor-pointer">
+                ↩ 이전 작업으로 돌아가기
+            </button>
+
             <!-- 기존 저장 데이터 요약 카드 (데이터 존재 시 표시) -->
             <div id="savedDataPreviewBox" class="hidden bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-blue-50/80 border border-emerald-200/90 rounded-2xl p-4 text-left space-y-1.5 shadow-2xs">
                 <div class="flex items-center justify-between">
@@ -540,25 +545,19 @@
                         <span class="hidden md:inline">QR 공유</span>
                     </button>
 
-                    <button type="button" onclick="showStartScreen()" title="시작 화면으로"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-xl hover:bg-slate-200/70 transition cursor-pointer">
+                    <button type="button" onclick="showStartScreen()" title="홈(첫 화면)으로 이동"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 border border-slate-200 rounded-xl hover:bg-slate-200/70 transition cursor-pointer">
                         <i class="fa-solid fa-house"></i>
-                        <span class="hidden sm:inline">시작화면</span>
+                        <span class="sm:hidden">홈</span><span class="hidden sm:inline">홈으로 이동</span>
                     </button>
 
-                    <!-- JSON 백업 저장 & 불러오기 버튼 추가 -->
-                    <button type="button" onclick="exportBackupJSON()" title="전체 데이터를 백업 파일(.json)로 안전하게 저장"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-aba-700 bg-aba-50 border border-aba-200 rounded-xl hover:bg-aba-100 transition cursor-pointer">
-                        <i class="fa-solid fa-download"></i>
-                        <span class="hidden md:inline">백업저장</span>
+                    <button type="button" onclick="goPreviousWork()" title="이전 작업으로"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-semibold text-aba-700 bg-aba-50 border border-aba-200 rounded-xl hover:bg-aba-100 transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-rotate-left"></i>
+                        <span class="sm:hidden">이전</span><span class="hidden sm:inline">이전 작업으로</span>
                     </button>
 
-                    <button type="button" onclick="document.getElementById('importJsonInput').click()" title="저장해둔 백업 파일(.json) 불러오기"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl hover:bg-indigo-100 transition cursor-pointer">
-                        <i class="fa-solid fa-upload"></i>
-                        <span class="hidden md:inline">불러오기</span>
-                    </button>
-                    <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+
 
                     <!-- 인쇄 및 PDF 저장 버튼 -->
                     <button type="button" onclick="openPrintModal()" title="선그래프와 기록지를 인쇄하거나 PDF 파일로 저장"
@@ -567,17 +566,7 @@
                         <span class="hidden sm:inline">인쇄 / PDF</span>
                     </button>
 
-                    <button type="button" onclick="exportToCSV()" title="현재 프로그램 데이터를 CSV(엑셀)로 내보내기"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 active:bg-slate-100 transition cursor-pointer">
-                        <i class="fa-solid fa-file-csv text-emerald-600"></i>
-                        <span class="hidden xl:inline">CSV</span>
-                    </button>
 
-                    <button type="button" onclick="openResetModal()" title="데이터 초기화 또는 샘플 불러오기"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl hover:bg-rose-100 transition cursor-pointer">
-                        <i class="fa-solid fa-rotate-left"></i>
-                        <span class="hidden xl:inline">초기화</span>
-                    </button>
                 </div>
             </div>
         </header>
@@ -1754,7 +1743,30 @@
             }
         }
 
+        let currentView = 'start';
+        let previousView = null;
+        function trackView(v) {
+            if (v !== currentView) { previousView = currentView; currentView = v; }
+            updateReturnBtn();
+        }
+        function updateReturnBtn() {
+            const b = document.getElementById('startReturnBtn');
+            if (!b) return;
+            const show = currentView === 'start' && (previousView === 'select' || previousView === 'main');
+            b.classList.toggle('hidden', !show);
+        }
+        function goPreviousWork() {
+            if (currentView === 'start') {
+                if (previousView === 'main' && getCurrentStudent()) enterWorkspace();
+                else if (previousView === 'select' || previousView === 'main') showStudentSelect();
+                return;
+            }
+            showStudentSelect();
+        }
+        Object.assign(window, { goPreviousWork });
+
         function enterWorkspace() {
+            trackView('main');
             const startScreen = document.getElementById('startScreen');
             const mainApp = document.getElementById('mainAppContainer');
             if (startScreen) startScreen.classList.add('hidden');
@@ -1767,6 +1779,7 @@
         }
 
         function showStartScreen() {
+            trackView('start');
             const _selScreen = document.getElementById('studentSelectScreen');
             if (_selScreen) _selScreen.classList.add('hidden');
             const startScreen = document.getElementById('startScreen');
@@ -3219,11 +3232,43 @@
             if (el && !el.classList.contains('hidden')) renderStudentCards();
         }
 
+        function studentAvatarSvg(stu) {
+            const g = stu.gender;
+            const skin = '#f7cca5', ear = '#f5c79e', hair = '#8a5a2f', ink = '#3a2f2a';
+            const shirt = g === '남' ? '#4fb6ac' : (g === '여' ? '#f58f6b' : '#f7c448');
+            let back = '';
+            let front;
+            if (g === '여') {
+                back = `<ellipse cx="16" cy="64" rx="8" ry="13" transform="rotate(18 16 64)" fill="${hair}"/><ellipse cx="84" cy="64" rx="8" ry="13" transform="rotate(-18 84 64)" fill="${hair}"/>`;
+                front = `<path d="M21 50 C19 19, 81 19, 79 50 C71 38, 61 43, 50 33 C40 43, 29 38, 21 50 Z" fill="${hair}"/><circle cx="22" cy="50" r="3.6" fill="#ff8fa8"/><circle cx="78" cy="50" r="3.6" fill="#ff8fa8"/>`;
+            } else if (g === '남') {
+                front = `<path d="M21 50 C18 17, 82 17, 79 50 C73 40, 66 45, 60 35 C54 44, 46 36, 40 37 C34 45, 27 41, 21 50 Z" fill="${hair}"/>`;
+            } else {
+                front = `<path d="M20 54 C17 18, 83 18, 80 54 C71 41, 61 45, 50 35 C39 45, 29 41, 20 54 Z" fill="${hair}"/>`;
+            }
+            return `<svg viewBox="0 0 100 100" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                ${back}
+                <path d="M16 104 Q18 78 50 78 Q82 78 84 104 Z" fill="${shirt}"/>
+                <circle cx="22" cy="54" r="6.5" fill="${ear}"/><circle cx="78" cy="54" r="6.5" fill="${ear}"/>
+                <ellipse cx="50" cy="52" rx="29" ry="28" fill="${skin}"/>
+                ${front}
+                <circle cx="39" cy="56" r="3.4" fill="${ink}"/><circle cx="61" cy="56" r="3.4" fill="${ink}"/>
+                <circle cx="40" cy="55" r="1" fill="#fff"/><circle cx="62" cy="55" r="1" fill="#fff"/>
+                <circle cx="30" cy="65" r="5.5" fill="#f29188" opacity="0.6"/><circle cx="70" cy="65" r="5.5" fill="#f29188" opacity="0.6"/>
+                <path d="M42 66 Q50 74 58 66" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+            </svg>`;
+        }
+
         function renderStudentCards() {
             const grid = document.getElementById('studentCardGrid');
             if (!grid || !appState) return;
+            const THEME = {
+                '남': { card: 'bg-gradient-to-b from-sky-50 to-white border-sky-200', avatar: 'bg-sky-100', chip: 'bg-sky-100 text-sky-700', bar: 'bg-sky-400', tag: '💙 남학생' },
+                '여': { card: 'bg-gradient-to-b from-rose-50 to-white border-rose-200', avatar: 'bg-rose-100', chip: 'bg-rose-100 text-rose-700', bar: 'bg-rose-400', tag: '🌸 여학생' },
+                '': { card: 'bg-gradient-to-b from-amber-50 to-white border-amber-200', avatar: 'bg-amber-100', chip: 'bg-amber-100 text-amber-700', bar: 'bg-amber-400', tag: '' }
+            };
             const cards = appState.students.map((stu, idx) => {
-                const th = CARD_THEMES[idx % CARD_THEMES.length];
+                const t = THEME[stu.gender] || THEME[''];
                 let sessions = 0, stoTotal = 0, stoDone = 0;
                 stu.programs.forEach(p => {
                     p.stos.forEach((_, i) => {
@@ -3239,23 +3284,26 @@
                 const dis = (stu.disability || '').trim();
                 return `
                     <div onclick="selectStudentCard('${stu.id}')"
-                        class="relative bg-white rounded-3xl border-2 ${th.border} shadow-sm hover:shadow-lg hover:-translate-y-1 transition cursor-pointer p-4 pt-5 text-center space-y-2">
+                        class="relative rounded-[1.75rem] border-2 ${t.card} shadow-md hover:shadow-xl hover:-translate-y-1.5 transition-all duration-200 cursor-pointer p-4 pt-5 text-center space-y-2">
                         <button type="button" onclick="event.stopPropagation(); deleteStudentCard('${stu.id}')" title="학생 삭제"
-                            class="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-100 hover:bg-rose-100 text-xs cursor-pointer">🗑</button>
-                        <div class="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-gradient-to-br ${th.bg} border-4 border-white shadow-md flex items-center justify-center text-5xl sm:text-6xl">${studentEmoji(stu)}</div>
-                        <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate">${escapeHtml(name)}</div>
+                            class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/80 hover:bg-rose-100 text-xs cursor-pointer shadow-sm">🗑</button>
+                        <div class="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-full ${t.avatar} border-4 border-white shadow-md overflow-hidden">${studentAvatarSvg(stu)}</div>
+                        <div class="text-lg sm:text-xl font-extrabold text-slate-800 truncate">${escapeHtml(name)}</div>
                         <div class="text-[11px] sm:text-xs text-slate-500 truncate">${escapeHtml(meta || '학년·반 미입력')}</div>
-                        ${dis ? `<div class="inline-block max-w-full truncate px-2 py-0.5 rounded-full bg-slate-100 text-[10px] sm:text-[11px] font-semibold text-slate-600">${escapeHtml(dis)}</div>` : ''}
+                        <div class="flex flex-wrap items-center justify-center gap-1">
+                            ${t.tag ? `<span class="px-2 py-0.5 rounded-full bg-white/90 border border-slate-200 text-[10px] sm:text-[11px] font-bold text-slate-600">${t.tag}</span>` : ''}
+                            ${dis ? `<span class="max-w-full truncate px-2 py-0.5 rounded-full ${t.chip} text-[10px] sm:text-[11px] font-semibold">${escapeHtml(dis)}</span>` : ''}
+                        </div>
                         <div class="text-[11px] text-slate-600 font-semibold">프로그램 ${stu.programs.length}개 · 누적 ${sessions}회기</div>
                         <div>
-                            <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
-                            <div class="text-[10px] text-slate-500 mt-0.5">STO 완료 ${stoDone} / ${stoTotal}</div>
+                            <div class="h-2 rounded-full bg-white border border-slate-100 overflow-hidden"><div class="h-full rounded-full ${t.bar}" style="width:${pct}%"></div></div>
+                            <div class="text-[10px] text-slate-500 mt-1">⭐ STO 완료 ${stoDone} / ${stoTotal}</div>
                         </div>
                     </div>`;
             }).join('');
             const addCard = `
                 <div onclick="openAddStudentModal()"
-                    class="bg-white/70 rounded-3xl border-2 border-dashed border-slate-300 hover:border-aba-500 hover:bg-white transition cursor-pointer p-4 flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-aba-700 min-h-[200px]">
+                    class="bg-white/70 rounded-[1.75rem] border-2 border-dashed border-slate-300 hover:border-aba-500 hover:bg-white transition cursor-pointer p-4 flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-aba-700 min-h-[200px]">
                     <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-3xl">＋</div>
                     <div class="text-sm font-bold">학생 추가</div>
                 </div>`;
@@ -3263,6 +3311,7 @@
         }
 
         function showStudentSelect() {
+            trackView('select');
             const startScreen = document.getElementById('startScreen');
             const mainApp = document.getElementById('mainAppContainer');
             const sel = document.getElementById('studentSelectScreen');
